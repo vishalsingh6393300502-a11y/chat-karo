@@ -2,6 +2,7 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const path = require('path');
+const fs = require('fs');
 
 const app = express();
 const server = http.createServer(app);
@@ -20,11 +21,12 @@ const userGenders = {};
 const admin = require('./admin')({ io, app, connections, waitingUsers, endCurrentChat, removeFromQueue, sanitize });
 
 app.use(admin.cookie);
-app.use(express.static(path.join(__dirname, 'public')));
-
 app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+  const communityScript = '<script src="/telegram-community.js" defer></script>';
+  res.set('Cache-Control', 'no-store').type('html').send(page.replace('</body>', `${communityScript}</body>`));
 });
+app.use(express.static(path.join(__dirname, 'public')));
 
 io.on('connection', (socket) => {
   console.log(`[+] Connected: ${socket.id}`);
